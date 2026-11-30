@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kasatria 3D People Explorer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="scene" aria-label="Interactive 3D people visualization"></div>
+
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">KASATRIA / PEOPLE DATA</div>
+        <h1>People Explorer</h1>
+        <div id="viewSummary" class="view-summary" aria-live="polite"></div>
+      </div>
+      <button id="loginButton" class="login-button" type="button">
+        <span class="google-mark">G</span>
+        <span id="loginLabel">Sign in with Google</span>
+      </button>
+    </header>
+
+    <main class="controls" aria-label="Visualization controls">
+      <button class="view-button active" data-view="table" type="button">Table</button>
+      <button class="view-button" data-view="sphere" type="button">Sphere</button>
+      <button class="view-button" data-view="helix" type="button">Helix</button>
+      <button class="view-button" data-view="grid" type="button">Grid</button>
+    </main>
+
+    <aside class="status-card">
+      <span id="statusDot" class="status-dot demo"></span>
+      <div>
+        <strong id="statusTitle">Demo data</strong>
+        <span id="statusText">200 records loaded from CSV</span>
+      </div>
+    </aside>
+
+    <aside class="legend" aria-label="Net worth colors">
+      <span style="--color: #ef3022">&lt; $100K</span>
+      <span style="--color: #fdca35">$100K–$200K</span>
+      <span style="--color: #3a9f48">&gt; $200K</span>
+    </aside>
+
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <span>Loading people...</span>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script src="./config.js?v=2"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
