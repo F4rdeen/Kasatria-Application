@@ -243,12 +243,69 @@ function gridPositions(count) {
   return positions;
 }
 
+function pyramidTargets(count) {
+  const edge = 3800;
+  const height = edge * Math.sqrt(2 / 3);
+  const apex = new THREE.Vector3(0, height * 3 / 4, 0);
+  const baseY = -height / 4;
+  const base = [
+    new THREE.Vector3(0, baseY, -edge / Math.sqrt(3)),
+    new THREE.Vector3(-edge / 2, baseY, edge / (2 * Math.sqrt(3))),
+    new THREE.Vector3(edge / 2, baseY, edge / (2 * Math.sqrt(3)))
+  ];
+  const faces = [
+    [apex, base[0], base[1]],
+    [apex, base[1], base[2]],
+    [apex, base[2], base[0]],
+    [base[0], base[2], base[1]]
+  ];
+  const targets = [];
+
+  faces.forEach(([a, b, c], faceIndex) => {
+    const faceCount = Math.floor(count / 4) + (faceIndex < count % 4 ? 1 : 0);
+    if (faceCount === 0) return;
+
+    const normal = new THREE.Vector3().crossVectors(
+      new THREE.Vector3().subVectors(b, a),
+      new THREE.Vector3().subVectors(c, a)
+    ).normalize();
+    const center = new THREE.Vector3().addVectors(a, b).add(c).divideScalar(3);
+    if (normal.dot(center) < 0) normal.negate();
+
+    const rows = Math.ceil((Math.sqrt(8 * faceCount + 1) - 1) / 2);
+    const points = [];
+    for (let row = 0; row < rows; row += 1) {
+      for (let column = 0; column <= row; column += 1) {
+        // Centers of triangular subdivisions keep tiles inside the face edges.
+        points.push(a.clone().multiplyScalar((rows - row - 2 / 3) / rows)
+          .addScaledVector(b, (column + 1 / 3) / rows)
+          .addScaledVector(c, (row - column + 1 / 3) / rows));
+      }
+    }
+
+    const orientation = new THREE.Object3D();
+    if (faceIndex === 3) orientation.up.set(0, 0, -1);
+    orientation.lookAt(normal);
+    for (let index = 0; index < faceCount; index += 1) {
+      const pointIndex = Math.floor((index + 0.5) * points.length / faceCount);
+      targets.push({ position: points[pointIndex], quaternion: orientation.quaternion.clone() });
+    }
+  });
+  return targets;
+}
+
 function transformTo(view) {
   activeView = view;
+  sceneElement.classList.toggle("scene-pyramid", view === "pyramid");
   let targets;
+  let pyramid;
   if (view === "sphere") targets = spherePositions(objects.length);
   else if (view === "helix") targets = helixPositions(objects.length);
   else if (view === "grid") targets = gridPositions(objects.length);
+  else if (view === "pyramid") {
+    pyramid = pyramidTargets(objects.length);
+    targets = pyramid.map((target) => target.position);
+  }
   else targets = tablePositions();
 
   objects.forEach((object, index) => {
@@ -256,7 +313,9 @@ function transformTo(view) {
     const target = targets[index] || object.position;
     object.userData.target.copy(target);
     const orientation = new THREE.Object3D();
-    if (view === "sphere") {
+    if (view === "pyramid") {
+      orientation.quaternion.copy(pyramid[index].quaternion);
+    } else if (view === "sphere") {
       orientation.position.copy(target);
       orientation.lookAt(target.clone().multiplyScalar(2));
     } else if (view === "helix") {
@@ -277,6 +336,11 @@ function transformTo(view) {
     camera.position.set(0, 0, 3300);
   } else if (view === "helix") {
     camera.position.set(0, 0, 5500);
+  } else if (view === "pyramid") {
+    const verticalHalfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+    const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * camera.aspect);
+    const distance = Math.min(14000, 2400 / Math.sin(Math.min(verticalHalfFov, horizontalHalfFov)) * 1.15);
+    camera.position.set(1, 0.35, 0.6).normalize().multiplyScalar(distance);
   } else {
     camera.position.set(2200, 1100, 6500);
   }
